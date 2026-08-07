@@ -1,0 +1,20 @@
+# Outputs / caches
+results/*
+!results/.gitkeep
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.ipynb_checkpoints/
+
+# Local env / data (do not commit paths to your machine)
+.env
+*.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+nohup.out

@@ -1,0 +1,22 @@
+# VoxZip-ACMMM2026 — Python dependencies
+#
+# Install with:  pip install -r requirements.txt
+# Requires Python 3.10. VoxZip uses only the public API of transformers 4.57.2
+# (it inherits from Qwen3OmniMoe* classes and rewrites attention), so the
+# upstream wheel is fine — no patched fork needed.
+
+torch>=2.1
+transformers==4.57.2
+datasets
+numpy
+librosa
+soundfile
+openai-whisper        # the `whisper` package (OpenAI Whisper ASR)
+qwen-omni-utils       # process_mm_info for Qwen3-Omni
+accelerate            # device_map="auto"
+sentencepiece
+protobuf
+safetensors
+einops
+pyyaml
+tqdm
