@@ -1,10 +1,10 @@
 # 🎧 VoxZip
 
 <p align="center">
-  <a href="https://arxiv.org/abs/XXXX.XXXXX">
-    <img alt="arXiv" src="https://img.shields.io/badge/arXiv-XXXX.XXXXX-B31B1B.svg?style=flat-square&logo=arxiv&logoColor=white" />
+  <a href="https://arxiv.org/abs/2608.08569">
+    <img alt="arXiv" src="https://img.shields.io/badge/arXiv-2608.08569-B31B1B.svg?style=flat-square&logo=arxiv&logoColor=white" />
   </a>
-  <a href="https://arxiv.org/abs/XXXX.XXXXX">
+  <a href="https://doi.org/10.1145/3767308.3835719">
     <img alt="ACM MM 2026" src="https://img.shields.io/badge/ACM%20MM-2026-1F8CEB.svg?style=flat-square" />
   </a>
 </p>
@@ -38,7 +38,7 @@ cache size.
 ## 🔥 Highlights
 
 - 🎯 **Segment-anchored fusion** — ASR segments (not words) define the alignment
-- 🧠 **Temporal KV compression** — H2O heavy-hitter + time merge / delay (ours)
+- 🧠 **Temporal KV compression** — Heavy-hitter + time merge / delay (ours)
 - 🧩 **Drop-in on Qwen3-Omni** — uses only the public `transformers==4.57.2` API, no fork needed
 - 📊 **6 benchmarks** — Vox-Infinity, IEMOCAP, AudioMarathon, MMAR, MMAU, MMSU, SPIRAL
 - 🔇 **Noise robustness** — built-in SNR sweep via the `*_noise` drivers
@@ -51,7 +51,7 @@ cache size.
 ```text
 VoxZip-ACMMM2026/
 ├── kv_compression/                  # KV-cache methods
-│   ├── ablation/                    #   ours: h2o_time_merge / h2o_time_delay / h2o_time_delay_merge
+│   ├── ablation/                    #   ours: temporal_kv_merge / temporal_kv_delay / temporal_kv_delay_merge
 │   ├── embedding_compression/       #   ours: ASR segment-fusion (EmbedAudio2Text, ...)
 │   ├── snapkv/  pyramid/  streamingLLM/  segKV/  cam/  l2norm_cluster/   # baselines
 ├── utils/                           # custom_processor, custom_processor_embed, filter_word
@@ -128,7 +128,7 @@ All commands assume you have run `source setup_env.sh`. Pick GPUs with
 **VoxZip temporal component** — KV-compression ablation across all baselines + ours:
 
 ```bash
-bash scripts/run_vox_infinity.sh                       # all 4 splits, h2o_time_merge (ours)
+bash scripts/run_vox_infinity.sh                       # all 4 splits, temporal_kv_merge (ours)
 bash scripts/run_vox_infinity.sh Conversational snapkv # single split + a baseline
 ```
 
@@ -168,7 +168,7 @@ bash scripts/run_bench.sh mmsu seg_noise         # + white-noise robustness (20 
 Any `*_noise` driver accepts `--noise_snr_db`:
 
 ```bash
-python Ablation_test_multi_noise.py --h2o_time_merge=True --noise_snr_db=20 ...
+python Ablation_test_multi_noise.py --temporal_kv_merge=True --noise_snr_db=20 ...
 ```
 
 ---
@@ -177,7 +177,7 @@ python Ablation_test_multi_noise.py --h2o_time_merge=True --noise_snr_db=20 ...
 
 ```bash
 # Generic GPT-4o-mini judge (Vox-Infinity, MMAR, MMAU, SPIRAL) — needs an OpenAI-compatible API key
-bash scripts/run_eval.sh results/Vox/*_h2o_time_merge.jsonl
+bash scripts/run_eval.sh results/Vox/*_temporal_kv_merge.jsonl
 
 # Benchmark-specific scorers
 python eval/eval_iemocap.py            --input_file <iemocap.jsonl>     # per-emotion accuracy
@@ -213,9 +213,9 @@ python eval/evalute_output.py --input_file results/Vox/test.jsonl
 
 | Flag | Meaning | Typical value |
 |------|---------|---------------|
-| `--h2o_time_merge` | VoxZip temporal merge (ours) | `True` |
-| `--h2o_time_delay` | VoxZip temporal delay (ours) | `True` |
-| `--heavy_budget` / `--recent_budget` | H2O cache size | 900 / 300 (Vox-Infinity) |
+| `--temporal_kv_merge` | VoxZip temporal merge (ours) | `True` |
+| `--temporal_kv_delay` | VoxZip temporal delay (ours) | `True` |
+| `--heavy_budget` / `--recent_budget` | Temporal KV cache size | 900 / 300 (Vox-Infinity) |
 | `--asr_thresold` | Whisper word confidence filter | 0.3 |
 | `--embed_compression` | enable ASR segment fusion | `True` |
 | `--noise_snr_db` | white-noise SNR (noise drivers) | 20 / 10 / 5 |
@@ -234,9 +234,9 @@ source setup_env.sh
 python Ablation_test_multi.py \
   --datasets_content $VOXZIP_DATA_DIR/Vox-Infinity/Conversational \
   --datasets_qa      $VOXZIP_DATA_DIR/Vox-Infinity-QA/Conversational \
-  --output_jsonl     $VOXZIP_OUTPUT_DIR/Vox/Conversational_h2o_time_merge.jsonl \
+  --output_jsonl     $VOXZIP_OUTPUT_DIR/Vox/Conversational_temporal_kv_merge.jsonl \
   --visible_devices 0,1 \
-  --h2o_time_merge=True \
+  --temporal_kv_merge=True \
   --heavy_budget 900 --recent_budget 300
 ```
 
@@ -247,8 +247,8 @@ python Ablation_test_multi.py \
 | Component | What it does | Code |
 |-----------|--------------|------|
 | **Semantic-Anchored** | Whisper ASR → segment alignment → interleave fusion | `audio2text_embedding_compression_seg.py`, `kv_compression/embedding_compression/` |
-| **Temporal** | H2O heavy-hitter + KV merge / delay | `kv_compression/ablation/h2o_time_merge.py`, `h2o_time_delay.py`, `h2o_time_delay_merge.py` |
-| Baselines | H2O / SnapKV / PyramidKV / StreamingLLM / CAM / L2Norm / ChunkKV | `kv_compression/{ablation/h2o_qwen3omni, snapkv, pyramid, streamingLLM, cam, l2norm_cluster, segKV}` |
+| **Temporal** | H2O heavy-hitter + KV merge / delay | `kv_compression/ablation/h2o_time_merge.py`, `temporal_kv_delay.py`, `temporal_kv_delay_merge.py` |
+| Baselines | H2O / SnapKV / PyramidKV / StreamingLLM / CAM / L2Norm / ChunkKV | `kv_compression/{ablation/temporal_kv_base, snapkv, pyramid, streamingLLM, cam, l2norm_cluster, segKV}` |
 
 D2O and TOVA baselines were removed per request.
 
@@ -261,11 +261,12 @@ If this repository is helpful to your research, please cite:
 ```bibtex
 @inproceedings{voxzip2026,
       title     = {VoxZip: Semantic-Anchored Temporal KV Cache Compression for Long-Context Audio Inference},
-      author    = {Anonymous},
+      author    = {Jia, Wenxu and Fu, Dongjie and Cheng, Xize and Feng, Fangming and Li, Linjun and Chen, Wenshi and Li, Yingming and Zhao, Zhou and Jin, Tao},
       booktitle = {Proceedings of the 34th ACM International Conference on Multimedia (ACM MM)},
       year      = {2026},
+      doi       = {10.1145/3767308.3835719},
+      eprint    = {2608.08569},
+      archivePrefix = {arXiv},
+      primaryClass  = {cs.AI},
 }
 ```
-
-> Replace the author field and arXiv id (`XXXX.XXXXX` in the badges above) with
-> the final values once the paper is published.
